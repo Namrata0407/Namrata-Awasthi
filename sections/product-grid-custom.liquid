@@ -1,0 +1,291 @@
+{% schema %}
+{
+    "name": "Custom Product Grid",
+    "settings": [],
+    "blocks": [
+        {
+            "type": "product",
+            "name": "Product",
+            "settings": [
+                {
+                    "type": "product",
+                    "id": "product",
+                    "label": "Select product"
+                }
+            ]
+        }
+    ],
+    "max_blocks":6,
+    "presets": [
+        {
+            "name": "Custom Product Grid",
+            "category": "Products"
+        }
+    ]
+}
+{% endschema %}
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const popup = document.getElementById("product-popup");
+    const popupBody = document.getElementById("popup-body");
+    const closeBtn = document.querySelector(".close-popup");
+
+    // open popup on button click
+    document.querySelectorAll(".open-popup").forEach(btn => {
+        btn.addEventListener("click", function() {
+            const handle = this.dataset.handle;
+            // Fetch product data using Shopify JSON API
+            fetch(`/products/${handle}.js`)
+                .then(res => res.json())
+                .then(product => {
+                    let variantsHtml = "";
+                    product.variants.forEach(v => {
+                        variantsHtml += `<option value="${v.id}" data-title="${v.title}" data-options='${JSON.stringify(v.options)}'>${v.title} - ${(v.price/100).toFixed(2)} ${Shopify.currency.active}</option>`;
+                    });
+
+                    popupBody.innerHTML = `
+                        <h2>${product.title}</h2>
+                        <p>${product.description}</p>
+                        <strong>Price: ${(product.price/100).toFixed(2)} ${Shopify.currency.active}</strong>
+                        <br><br>
+                        <label>Select Variant:</label>
+                        <select id="variant-select">${variantsHtml}</select>
+                        <br><br>
+                        <button id="add-to-cart">Add to Cart</button>
+                    `;
+
+                    popup.style.display = "block";
+
+                    // Handle Add to Cart
+                    document.getElementById("add-to-cart").addEventListener("click", function() {
+                        const variantSelect = document.getElementById("variant-select");
+                        const variantId = variantSelect.value;
+                        const selectedOption = variantSelect.options[variantSelect.selectedIndex];
+                        const variantTitle = selectedOption.getAttribute("data-title") || "";
+                        const variantOptions = JSON.parse(selectedOption.getAttribute("data-options") || "[]");
+
+                        // Add selected product to cart
+                        fetch("/cart/add.js", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ id: variantId, quantity: 1 })
+                        })
+                        .then(res => res.json())
+                        .then(data => {
+                            alert(product.title + " added to cart!");
+
+                            // special rule: if Black and Medium variant is selected, also add Soft Winter Jacket
+                            if (
+                                (variantTitle.toLowerCase().includes("black") || variantOptions.some(opt => typeof opt === 'string' && opt.toLowerCase() === "black")) &&
+                                (variantTitle.toLowerCase().includes("medium") || variantOptions.some(opt => typeof opt === 'string' && opt.toLowerCase() === "medium"))
+                            ) {
+                                fetch("/products/soft-winter-jacket.js")
+                                    .then(res => res.json())
+                                    .then(extraProduct => {
+                                        const extraVarId = extraProduct.variants[0].id;
+                                        fetch("/cart/add.js", {
+                                            method: "POST",
+                                            headers: { "Content-Type": "application/json" },
+                                            body: JSON.stringify({ id: extraVarId, quantity: 1 })
+                                        });
+                                    });
+                            }
+                        });
+                    });
+                });
+        });
+    });
+
+    // close popup
+    if (closeBtn && popup) {
+        closeBtn.addEventListener("click", () => popup.style.display = "none");
+    }
+    window.addEventListener("click", e => {
+        if (e.target === popup) popup.style.display = "none";
+    });
+});
+</script>
+
+<section class="custom-product-grid">
+   <div class="grid">
+   {% for block in section.blocks %}
+     {% if block.settings.product != blank %}
+       {% assign product = all_products[block.settings.product] %}
+       <div class="grid-item" data-handle="{{ product.handle }}">
+         <img src="{{ product.featured_image | img_url: '400x' }}" alt="{{ product.title }}">
+         <h3>{{ product.title }}</h3>
+         <p>{{ product.price | money }}</p>
+         <button class="open-popup" data-handle="{{ product.handle }}">View Details</button>
+        </div>
+        {% endif %}
+       {% endfor %}
+    </div>
+
+<!-- Popup Structure -->
+<div id="product-popup" class="popup">
+  <div class="popup-content">
+    <span class="close-popup">&times;</span>
+    <div id="popup-body">
+     <!-- product Details will be injected dynamically --> 
+    </div>
+    </div>
+</div>
+
+</section>
+
+<style>
+.custom-product-grid {
+    padding: 60px 0 40px 0;
+    background: #fafafa;
+}
+.custom-product-grid .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+.grid-item {
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    padding: 24px 18px 28px 18px;
+    text-align: center;
+    transition: box-shadow 0.2s;
+}
+.grid-item img {
+    max-width: 100%;
+    height: 220px;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-bottom: 18px;
+}
+.grid-item h3 {
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+.grid-item p {
+    font-size: 16px;
+    color: #333;
+    margin-bottom: 18px;
+    font-weight: 500;
+}
+.grid-item button {
+    padding: 10px 28px;
+    border: none;
+    background: #000;
+    color: #fff;
+    border-radius: 4px;
+    font-size: 16px;
+    font-weight: 600;
+    transition: background 0.3s, transform 0.3s;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+}
+.grid-item button::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0;
+    width: 0; height: 100%;
+    background: #FFD600;
+    z-index: -1;
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+.grid-item button:hover {
+    color: #000;
+    background: #FFD600;
+    transform: scale(1.05);
+}
+.grid-item button:hover::before {
+    width: 100%;
+}
+.popup {
+    display: none;
+    position: fixed;
+    z-index: 9999;
+    left: 0; top: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.5);
+}
+.popup-content {
+    background: #fff;
+    margin: 5% auto;
+    padding: 30px; 
+    width: 90%;
+    max-width: 600px;
+    border-radius: 10px;
+    position: relative;
+}
+.close-popup {
+    position: absolute;
+    right: 20px;
+    top: 15px;
+    font-size: 24px;
+    cursor: pointer;
+}
+</style>
+
+@media (max-width: 1024px) {
+    .custom-product-grid .grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .custom-product-grid {
+        padding: 30px 50px;
+    }
+    .custom-product-grid .grid {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+    .grid-item {
+        padding: 12px;
+    }
+    .grid-item h3 {
+        font-size: 16px;
+    }
+    .grid-item p {
+        font-size: 14px;
+    }
+    .grid-item button {
+        padding: 8px 12px;
+        font-size: 14px;
+    }
+    .popup-content {
+        padding: 15px;
+        max-width: 95vw;
+    }
+}
+
+@media (max-width: 480px) {
+    .custom-product-grid {
+        padding: 10px 2px;
+    }
+    .custom-product-grid .grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+    .grid-item {
+        padding: 10px 4px 16px 4px;
+    }
+    .grid-item img {
+        height: 160px;
+    }
+    .grid-item h3 {
+        font-size: 15px;
+    }
+    .grid-item p {
+        font-size: 12px;
+    }
+    .grid-item button {
+        width: 100%;
+        font-size: 14px;
+        padding: 10px 0;
+    }
+}
+
+</style>

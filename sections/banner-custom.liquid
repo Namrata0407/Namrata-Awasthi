@@ -1,0 +1,139 @@
+{%- comment -%}
+   Custom Banner section
+   - All text in read rectangles is editable from the customizer
+   - Button has animated hover effect 
+   - Fully responsive
+   - Accessible
+{%- endcomment -%}   
+
+
+{% schema %}
+{
+    "name": "Custom Banner",
+    "settings": [
+        {
+            "type": "text",
+            "id": "heading",
+            "label": "Heading Text",
+            "default": "Your Banner Heading"
+        },
+        {
+            "type": "text",
+            "id": "subheading",
+            "label": "Subheading Text",
+            "default": "Your Banner Subheading"
+        },
+        {
+            "type": "text",
+            "id": "button_label",
+            "label": "Button Label",
+            "default": "Shop Now"
+        },
+        {
+            "type": "url",
+            "id": "button_link",
+            "label": "Button Link"
+        },
+    ],
+    "presets": [
+        {
+            "name": "Custom Banner"
+        }
+    ]
+}
+{% endschema %}
+
+<section class="custom-banner" role="region" aria-label="Banner">
+    <div class="banner-content">
+        <h1>{{ section.settings.heading }}</h1>
+        <p>{{ section.settings.subheading }}</p>
+        <a href="{{ section.settings.button_link }}" class="banner-btn" aria-label="{{ section.settings.button_label }}">
+           {{ section.settings.button_label }}
+        </a>
+    </div>
+</section> 
+
+<style>
+.custom-banner {
+    background: #fff;
+    padding: 60px 0 40px 0;
+    text-align: center;
+    border-bottom: 1px solid #eee;
+}
+.custom-banner h1 {
+    font-size: 48px;
+    font-weight: 700;
+    margin-bottom: 18px;
+    letter-spacing: -1px;
+}
+.custom-banner p {
+    font-size: 20px;
+    color: #222;
+    margin-bottom: 32px;
+}
+.banner-btn {
+    display: inline-block;
+    padding: 14px 38px;
+    background: #000;
+    color: #fff;
+    font-weight: 600;
+    border-radius: 4px;
+    font-size: 18px;
+    letter-spacing: 0.5px;
+    position: relative;
+    overflow: hidden;
+    transition: color 0.3s, transform 0.3s;
+    z-index: 1;
+}
+.banner-btn::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0;
+    width: 0; height: 100%;
+    background: #FFD600;
+    z-index: -1;
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+.banner-btn:hover {
+    color: #000;
+    transform: scale(1.05);
+}
+.banner-btn:hover::before {
+    width: 100%;
+}
+</style>
+
+@media (max-width: 768px) {
+    .custom-banner {
+        padding: 40px 10px;
+    }
+    .custom-banner h1 {
+        font-size: 28px;
+    }
+    .custom-banner p {
+        font-size: 16px;
+    }
+    .banner-btn {
+        padding: 8px 12px;
+        font-size: 14px;
+    }
+}
+
+@media (max-width: 480px) {
+    .custom-banner {
+        padding: 24px 6px 18px 6px;
+    }
+    .custom-banner h1 {
+        font-size: 22px;
+        margin-bottom: 10px;
+    }
+    .custom-banner p {
+        font-size: 15px;
+        margin-bottom: 18px;
+    }
+    .banner-btn {
+        width: 100%;
+        font-size: 16px;
+        padding: 12px 0;
+    }
+}
